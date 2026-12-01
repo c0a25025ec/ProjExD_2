@@ -128,26 +128,22 @@ def gameover(screen: pg.Surface) -> None:
     time.sleep(5)  # 5秒間表示する
 
 
-# 飛ぶ方向に従ってこうかとん画像を切り替える
-def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
+# 時間とともに爆弾が拡大，加速する
+def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
     """
-    移動量の合計値タプルと，その向きに回転させたこうかとんSurfaceの辞書を作る
+    大きさの異なる10段階の爆弾Surfaceと，それに対応する加速度を準備する
     引数：なし
-    戻り値：キーが移動量タプル，値がこうかとんSurfaceの辞書
+    戻り値：爆弾Surfaceのリスト，加速度のリスト のタプル
     """
-    kk_img = pg.image.load("fig/3.png")  # 左向きのこうかとん
-    kk_flip = pg.transform.flip(kk_img, True, False)  # 右向きのこうかとん
-    return {
-        (0, 0): pg.transform.rotozoom(kk_img, 0, 0.9),  # キー押下なし
-        (-5, 0): pg.transform.rotozoom(kk_img, 0, 0.9),  # 左
-        (-5, -5): pg.transform.rotozoom(kk_img, -45, 0.9),  # 左上
-        (-5, +5): pg.transform.rotozoom(kk_img, 45, 0.9),  # 左下
-        (+5, 0): pg.transform.rotozoom(kk_flip, 0, 0.9),  # 右
-        (+5, -5): pg.transform.rotozoom(kk_flip, 45, 0.9),  # 右上
-        (+5, +5): pg.transform.rotozoom(kk_flip, -45, 0.9),  # 右下
-        (0, -5): pg.transform.rotozoom(kk_flip, 90, 0.9),  # 上
-        (0, +5): pg.transform.rotozoom(kk_flip, -90, 0.9),  # 下
-    }
+    bb_imgs = []
+    for r in range(1, 11):
+        bb_img = pg.Surface((20 * r, 20 * r))
+        pg.draw.circle(bb_img, (255, 0, 0), (10 * r, 10 * r), 10 * r)
+        bb_img.set_colorkey((0, 0, 0))  # 四隅の黒を透過させる
+        bb_imgs.append(bb_img)
+    bb_accs = [a for a in range(1, 11)]
+    return bb_imgs, bb_accs
+
 if __name__ == "__main__":
     pg.init()
     main()
