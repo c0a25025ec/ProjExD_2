@@ -53,12 +53,33 @@ def main():
                 sum_mv[0] += mv[0]  # 横移動量
                 sum_mv[1] += mv[1]  # 縦移動量
         kk_rct.move_ip(sum_mv)
+        if check_bound(kk_rct) != (True, True):  # 横か縦のどちらかが画面外に出た場合
+            kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  # 画面外に出ないように元に戻す
         screen.blit(kk_img, kk_rct)
         bb_rct.move_ip(vx, vy)
+        yoko,tate = check_bound(bb_rct)  # 横か縦のはみ出し判定結果受け取り
+        if not yoko:  # 横方向にはみ出ていたら
+            vx *= -1  # vxの符号を反転
+        if not tate:  # 縦方向にはみ出ていたら
+            vy *= -1  # vyの符号を反転
         screen.blit(bb_img, bb_rct)
         pg.display.update()
         tmr += 1
         clock.tick(50)
+
+
+def check_bound(rct: pg.Rect) -> tuple[bool, bool]:
+    """
+    引数：こうかとんRectかばくだんRect (Surfaceではない)
+    戻り値：タプル（横方向判定結果，縦方向判定結果）
+    画面内ならTrue，画面外ならFalse
+    """
+    yoko, tate = True, True
+    if rct.left < 0 or WIDTH < rct.right:  # 横方向のはみ出し判定
+        yoko = False
+    if rct.top < 0 or HEIGHT < rct.bottom:  # 縦方向のはみ出し判定
+        tate = False
+    return yoko, tate
 
 
 if __name__ == "__main__":
