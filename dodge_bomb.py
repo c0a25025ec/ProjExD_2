@@ -2,6 +2,7 @@ import os
 import random
 import sys
 import pygame as pg
+import time
 
 
 WIDTH, HEIGHT = 1100, 650
@@ -37,6 +38,7 @@ def main():
                 return
 
         if kk_rct.colliderect(bb_rct):  # こうかとんrctと爆弾rctが重なったら
+            gameover(screen)  # ゲームオーバー関数呼び出し
             return  # ゲームオーバー
         screen.blit(bg_img, [0, 0]) 
 
@@ -71,7 +73,7 @@ def main():
         clock.tick(50)
 
 
-def check_bound(rct: pg.Rect) -> tuple[bool, bool]:
+def check_bound(rct: pg.Rect) -> tuple[bool, bool]:  # はみ出し判定関数
     """
     引数：こうかとんRectかばくだんRect (Surfaceではない)
     戻り値：タプル（横方向判定結果，縦方向判定結果）
@@ -84,6 +86,35 @@ def check_bound(rct: pg.Rect) -> tuple[bool, bool]:
         tate = False
     return yoko, tate
 
+
+def gameover(screen: pg.Surface) -> None:
+    """
+    ゲームオーバー画面（半透明の黒画面，泣いているこうかとん，Game Over）を5秒間表示する
+    引数:画面Surface
+        戻り値:なし
+    """
+    black_img = pg.Surface((WIDTH, HEIGHT))  # 黒い矩形Surface
+    pg.draw.rect(black_img, (0, 0, 0), pg.Rect(0, 0, WIDTH, HEIGHT))
+    black_img.set_alpha(200)  # 透明度を設定する（0：透明～255：不透明）
+
+    # 文字の描画
+    fonto = pg.font.Font(None, 80)
+    txt = fonto.render("Game Over", True, (255, 255, 255))
+    txt_rct = txt.get_rect()
+    txt_rct.center = WIDTH // 2, HEIGHT // 2
+    black_img.blit(txt, txt_rct)
+
+    # 泣いているこうかとんの描画
+    cry_img = pg.image.load("fig/8.png")  # 泣いているこうかとん
+    cry_rct = cry_img.get_rect()
+    cry_rct.center = txt_rct.left - 50, HEIGHT // 2  # 文字の左側
+    black_img.blit(cry_img, cry_rct)
+    cry_rct.center = txt_rct.right + 50, HEIGHT // 2  # 文字の右側
+    black_img.blit(cry_img, cry_rct)
+
+    screen.blit(black_img, [0, 0])
+    pg.display.update()  # 時間の設定
+    time.sleep(5)  # 5秒間表示する
 
 if __name__ == "__main__":
     pg.init()
