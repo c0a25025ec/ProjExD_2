@@ -23,9 +23,12 @@ def main():
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
-    bb_img = pg.Surface((20, 20))  # 空のSurface作成
-    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)  # 赤い円を描く
-    bb_img.set_colorkey((0, 0, 0))  # 黒を透過色に設定
+    # bb_img = pg.Surface((20, 20))  # 空のSurface作成
+    # pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)  # 赤い円を描く
+    # bb_img.set_colorkey((0, 0, 0))  # 黒を透過色に設定
+    # bb_rct = bb_img.get_rect()  # 爆弾rectの取得
+    bb_imgs, bb_accs = init_bb_imgs()  # 10段階の爆弾Surfaceと加速度のリスト
+    bb_img = bb_imgs[0]  # 最初は一番小さい爆弾
     bb_rct = bb_img.get_rect()  # 爆弾rectの取得
     bb_rct.centerx = random.randint(0, WIDTH)  # 爆弾の初期横座標 
     bb_rct.centery = random.randint(0, HEIGHT)  # 爆弾の初期縦座標 
@@ -61,7 +64,13 @@ def main():
         if check_bound(kk_rct) != (True, True):  # 横か縦のどちらかが画面外に出た場合
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  # 画面外に出ないように元に戻す
         screen.blit(kk_img, kk_rct)
-        bb_rct.move_ip(vx, vy)
+        stage = min(tmr // 500, 9)  # 500フレームごとに1段階上がる（最大9）
+        bb_img = bb_imgs[stage]  # 段階に応じた大きさの爆弾
+        bb_rct.width = bb_img.get_rect().width  # 画像に合わせてRectも大きくする
+        bb_rct.height = bb_img.get_rect().height
+        bb_rct.clamp_ip(screen.get_rect())  # 大きくなって画面外にはみ出た分を戻す
+        avx, avy = vx * bb_accs[stage], vy * bb_accs[stage]  # 加速後の速度
+        bb_rct.move_ip(avx, avy)
         yoko,tate = check_bound(bb_rct)  # 横か縦のはみ出し判定結果受け取り
         if not yoko:  # 横方向にはみ出ていたら
             vx *= -1  # vxの符号を反転
@@ -73,7 +82,8 @@ def main():
         clock.tick(50)
 
 
-def check_bound(rct: pg.Rect) -> tuple[bool, bool]:  # はみ出し判定関数
+# はみ出し判定関数
+def check_bound(rct: pg.Rect) -> tuple[bool, bool]: 
     """
     引数：こうかとんRectかばくだんRect (Surfaceではない)
     戻り値：タプル（横方向判定結果，縦方向判定結果）
@@ -87,11 +97,12 @@ def check_bound(rct: pg.Rect) -> tuple[bool, bool]:  # はみ出し判定関数
     return yoko, tate
 
 
+# ゲームオーバー関数
 def gameover(screen: pg.Surface) -> None:
     """
     ゲームオーバー画面（半透明の黒画面，泣いているこうかとん，Game Over）を5秒間表示する
     引数:画面Surface
-        戻り値:なし
+    戻り値:なし
     """
     black_img = pg.Surface((WIDTH, HEIGHT))  # 黒い矩形Surface
     pg.draw.rect(black_img, (0, 0, 0), pg.Rect(0, 0, WIDTH, HEIGHT))
@@ -116,6 +127,27 @@ def gameover(screen: pg.Surface) -> None:
     pg.display.update()  # 時間の設定
     time.sleep(5)  # 5秒間表示する
 
+
+# 飛ぶ方向に従ってこうかとん画像を切り替える
+def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
+    """
+    移動量の合計値タプルと，その向きに回転させたこうかとんSurfaceの辞書を作る
+    引数：なし
+    戻り値：キーが移動量タプル，値がこうかとんSurfaceの辞書
+    """
+    kk_img = pg.image.load("fig/3.png")  # 左向きのこうかとん
+    kk_flip = pg.transform.flip(kk_img, True, False)  # 右向きのこうかとん
+    return {
+        (0, 0): pg.transform.rotozoom(kk_img, 0, 0.9),  # キー押下なし
+        (-5, 0): pg.transform.rotozoom(kk_img, 0, 0.9),  # 左
+        (-5, -5): pg.transform.rotozoom(kk_img, -45, 0.9),  # 左上
+        (-5, +5): pg.transform.rotozoom(kk_img, 45, 0.9),  # 左下
+        (+5, 0): pg.transform.rotozoom(kk_flip, 0, 0.9),  # 右
+        (+5, -5): pg.transform.rotozoom(kk_flip, 45, 0.9),  # 右上
+        (+5, +5): pg.transform.rotozoom(kk_flip, -45, 0.9),  # 右下
+        (0, -5): pg.transform.rotozoom(kk_flip, 90, 0.9),  # 上
+        (0, +5): pg.transform.rotozoom(kk_flip, -90, 0.9),  # 下
+    }
 if __name__ == "__main__":
     pg.init()
     main()
