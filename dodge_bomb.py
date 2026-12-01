@@ -63,8 +63,11 @@ def main():
                 sum_mv[0] += mv[0]  # 横移動量
                 sum_mv[1] += mv[1]  # 縦移動量
         kk_rct.move_ip(sum_mv)
-        if check_bound(kk_rct) != (True, True):  # 横か縦のどちらかが画面外に出た場合
-            kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  # 画面外に出ないように元に戻す
+        yoko, tate = check_bound(kk_rct)
+        if not yoko:  # 横方向にはみ出たら横の移動だけ戻す
+            kk_rct.move_ip(-sum_mv[0], 0)
+        if not tate:  # 縦方向にはみ出たら縦の移動だけ戻す
+            kk_rct.move_ip(0, -sum_mv[1])
         kk_img = kk_imgs[tuple(sum_mv)]  # 飛ぶ方向に応じた画像に切り替える
         screen.blit(kk_img, kk_rct)
         vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))  # こうかとんの方向へ向きを変える
