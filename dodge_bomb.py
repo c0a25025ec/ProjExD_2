@@ -1,3 +1,4 @@
+import math
 import os
 import random
 import sys
@@ -66,6 +67,7 @@ def main():
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  # 画面外に出ないように元に戻す
         kk_img = kk_imgs[tuple(sum_mv)]  # 飛ぶ方向に応じた画像に切り替える
         screen.blit(kk_img, kk_rct)
+        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))  # こうかとんの方向へ向きを変える
         stage = min(tmr // 500, 9)  # 500フレームごとに1段階上がる（最大9）
         bb_img = bb_imgs[stage]  # 段階に応じた大きさの爆弾
         bb_rct.width = bb_img.get_rect().width  # 画像に合わせてRectも大きくする
@@ -167,6 +169,24 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
         (0, -5): pg.transform.rotozoom(kk_flip, 90, 0.9),  # 上
         (0, +5): pg.transform.rotozoom(kk_flip, -90, 0.9),  # 下
     }
+
+
+# 追従型爆弾
+def calc_orientation(org: pg.Rect, dst: pg.Rect,
+                     current_xy: tuple[float, float]) -> tuple[float, float]:
+    """
+    orgから見てdstがある方向へ進むための速度ベクトルを計算する
+    引数：org 移動元のRect（爆弾），dst 移動先のRect（こうかとん），
+          current_xy 計算前の速度ベクトル
+    戻り値：ノルムが√50になるように正規化した速度ベクトル
+            （ただし距離が300未満の場合は，慣性として計算前の速度ベクトル）
+    """
+    x_diff = dst.centerx - org.centerx
+    y_diff = dst.centery - org.centery
+    norm = math.sqrt(x_diff ** 2 + y_diff ** 2)
+    if norm < 300:  # 近すぎる場合はすぐに当たらないよう，向きを変えない
+        return current_xy
+    return x_diff / norm * math.sqrt(50), y_diff / norm * math.sqrt(50)
 if __name__ == "__main__":
     pg.init()
     main()
