@@ -147,7 +147,7 @@ def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
     return bb_imgs, bb_accs
 
 
-# 飛ぶ方向に従ってこうかとん画像を切り替える
+# 飛ぶ方向に従ってこうかとん画像を切り替える。
 def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     """
     移動量の合計値タプルと，その向きに回転させたこうかとんSurfaceの辞書を作る
